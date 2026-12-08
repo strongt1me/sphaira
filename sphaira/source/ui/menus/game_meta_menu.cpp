@@ -175,12 +175,9 @@ Menu::Menu(Entry& entry) : MenuBase{entry.GetName(), MenuFlag_None}, m_entry{ent
     s32 common_count{-1}, personalised_count{-1};
     const auto common_count_rc = es::CountCommonTicket(&common_count);
     const auto personalised_count_rc = es::CountPersonalizedTicket(&personalised_count);
-    log_write("[477] es init: 0x%X
-", es_rc);
-    log_write("[477] common: count rc 0x%X count %d list rc 0x%X listed %zu
-", common_count_rc, common_count, common_rc, m_common_tickets.size());
-    log_write("[477] personalised: count rc 0x%X count %d list rc 0x%X listed %zu
-", personalised_count_rc, personalised_count, personalised_rc, m_personalised_tickets.size());
+    log_write("[477] es init: 0x%X\n", es_rc);
+    log_write("[477] common: count rc 0x%X count %d list rc 0x%X listed %zu\n", common_count_rc, common_count, common_rc, m_common_tickets.size());
+    log_write("[477] personalised: count rc 0x%X count %d list rc 0x%X listed %zu\n", personalised_count_rc, personalised_count, personalised_rc, m_personalised_tickets.size());
 
     char subtitle[128];
     std::snprintf(subtitle, sizeof(subtitle), "by %s", entry.GetAuthor());
@@ -449,8 +446,7 @@ Result Menu::GetNcmSizeOfMetaStatus(MetaEntry& entry) const {
         entry.ticket_type = TicketType_None;
     }
 
-    log_write("[477] meta type 0x%X storage %u version %u ticket: %s
-", entry.status.meta_type, entry.status.storageID, entry.status.version, TICKET_STR[entry.ticket_type]);
+    log_write("[477] meta type 0x%X storage %u version %u ticket: %s\n", entry.status.meta_type, entry.status.storageID, entry.status.version, TICKET_STR[entry.ticket_type]);
 
     R_SUCCEED();
 }
