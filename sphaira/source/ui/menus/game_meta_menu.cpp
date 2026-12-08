@@ -164,12 +164,23 @@ Menu::Menu(Entry& entry) : MenuBase{entry.GetName(), MenuFlag_None}, m_entry{ent
     const Vec4 v{485, GetY() + 1.f + 42.f, 720, 60};
     m_list = std::make_unique<List>(1, 8, m_pos, v);
 
-    es::Initialize();
+    const auto es_rc = es::Initialize();
     ON_SCOPE_EXIT(es::Exit());
 
     // pre-fetch all ticket rights ids.
-    es::GetCommonTickets(m_common_tickets);
-    es::GetPersonalisedTickets(m_personalised_tickets);
+    const auto common_rc = es::GetCommonTickets(m_common_tickets);
+    const auto personalised_rc = es::GetPersonalisedTickets(m_personalised_tickets);
+
+    // diagnostic build for #477.
+    s32 common_count{-1}, personalised_count{-1};
+    const auto common_count_rc = es::CountCommonTicket(&common_count);
+    const auto personalised_count_rc = es::CountPersonalizedTicket(&personalised_count);
+    log_write("[477] es init: 0x%X
+", es_rc);
+    log_write("[477] common: count rc 0x%X count %d list rc 0x%X listed %zu
+", common_count_rc, common_count, common_rc, m_common_tickets.size());
+    log_write("[477] personalised: count rc 0x%X count %d list rc 0x%X listed %zu
+", personalised_count_rc, personalised_count, personalised_rc, m_personalised_tickets.size());
 
     char subtitle[128];
     std::snprintf(subtitle, sizeof(subtitle), "by %s", entry.GetAuthor());
@@ -437,6 +448,9 @@ Result Menu::GetNcmSizeOfMetaStatus(MetaEntry& entry) const {
     } else {
         entry.ticket_type = TicketType_None;
     }
+
+    log_write("[477] meta type 0x%X storage %u version %u ticket: %s
+", entry.status.meta_type, entry.status.storageID, entry.status.version, TICKET_STR[entry.ticket_type]);
 
     R_SUCCEED();
 }
