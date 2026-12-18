@@ -179,6 +179,29 @@ Menu::Menu(Entry& entry) : MenuBase{entry.GetName(), MenuFlag_None}, m_entry{ent
     log_write("[477] common: count rc 0x%X count %d list rc 0x%X listed %zu\n", common_count_rc, common_count, common_rc, m_common_tickets.size());
     log_write("[477] personalised: count rc 0x%X count %d list rc 0x%X listed %zu\n", personalised_count_rc, personalised_count, personalised_rc, m_personalised_tickets.size());
 
+    // diagnostic build for #477: the lists asked for directly, without the count
+    // (which switch 2 does not have for personalised tickets).
+    const auto list_direct = [](const char* name, auto list, std::vector<FsRightsId>& out) -> Result {
+        std::vector<FsRightsId> ids(4096);
+        s32 written{-1};
+        const auto rc = list(&written, ids.data(), static_cast<s32>(ids.size()));
+        log_write("[477] %s direct: rc 0x%X written %d\n", name, rc, written);
+        if (R_SUCCEEDED(rc) && written >= 0 && written <= static_cast<s32>(ids.size())) {
+            ids.resize(written);
+            for (s32 i = 0; i < written && i < 64; i++) {
+                log_write("[477] %s %d: %s\n", name, i, utils::hexIdToStr(ids[i]).str);
+            }
+            out = std::move(ids);
+        }
+        return rc;
+    };
+    std::vector<FsRightsId> common_direct, personalised_direct;
+    list_direct("common", es::ListCommonTicket, common_direct);
+    if (R_SUCCEEDED(list_direct("personalised", es::ListPersonalizedTicket, personalised_direct)) && R_FAILED(personalised_rc)) {
+        // shown on screen too, so "Missing" can be compared.
+        m_personalised_tickets = std::move(personalised_direct);
+    }
+
     char subtitle[128];
     std::snprintf(subtitle, sizeof(subtitle), "by %s", entry.GetAuthor());
     SetTitleSubHeading(subtitle);
@@ -446,7 +469,7 @@ Result Menu::GetNcmSizeOfMetaStatus(MetaEntry& entry) const {
         entry.ticket_type = TicketType_None;
     }
 
-    log_write("[477] meta type 0x%X storage %u version %u ticket: %s\n", entry.status.meta_type, entry.status.storageID, entry.status.version, TICKET_STR[entry.ticket_type]);
+    log_write("[477] meta type 0x%X storage %u version %u ticket: %s rights id %s\n", entry.status.meta_type, entry.status.storageID, entry.status.version, TICKET_STR[entry.ticket_type], utils::hexIdToStr(rights_id.rights_id).str);
 
     R_SUCCEED();
 }
